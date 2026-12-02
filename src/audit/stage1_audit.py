@@ -5,9 +5,9 @@ from datetime import datetime
 import numpy as np
 import pandas as pd
 
-import config as cfg
-import audit
-from report import Report
+import src.config as cfg
+import src.audit.audit as audit
+from src.audit.report import Report
 
 
 BOOL_FLAGS = [
