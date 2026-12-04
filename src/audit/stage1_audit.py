@@ -1,5 +1,3 @@
-"""Этап 1: аудит датасета US Accidents. Отчёт — только данные и выводы."""
-
 from datetime import datetime
 
 import numpy as np
@@ -36,13 +34,8 @@ ANOMALY_RULES = {
 TRUE_STRINGS = {"true", "1", "1.0", "yes", "t"}
 FALSE_STRINGS = {"false", "0", "0.0", "no", "f"}
 
-MIN_SUFFIX_COUNT = 20      # порог массовости суффикса для проверки утечки
-MIN_GROUP_COUNT = 30       # порог массовости группы при анализе сигнала
-
-
-# =====================================================================
-# Очистка
-# =====================================================================
+MIN_SUFFIX_COUNT = 20
+MIN_GROUP_COUNT = 30
 
 def find_broken_rows(df):
     mask = pd.Series(False, index=df.index)
@@ -68,10 +61,6 @@ def fix_boolean_flags(df):
     return df, pd.DataFrame(rows)
 
 
-# =====================================================================
-# Нормализация категорий (детерминированная, без статистики выборки)
-# =====================================================================
-
 WIND_SYNONYMS = {
     "NORTH": "N", "SOUTH": "S", "EAST": "E", "WEST": "W",
     "NORTHEAST": "NE", "NORTHWEST": "NW",
@@ -89,7 +78,6 @@ def normalize_wind(series):
     return s
 
 
-# порядок важен: сначала опасные явления, затем нейтральные
 WEATHER_RULES = [
     ("storm",          ["thunder", "t-storm", "squall"]),
     ("snow",           ["snow", "sleet", "blizzard", "ice", "hail", "freezing"]),
@@ -122,10 +110,6 @@ def hour_bucket(hour):
         return "4_evening"
     return "5_night"
 
-
-# =====================================================================
-# Утечка в Description
-# =====================================================================
 
 def description_leakage(df, target, tail_words=3, min_count=MIN_SUFFIX_COUNT, top_n=25):
     if "Description" not in df.columns:
@@ -178,10 +162,6 @@ def description_leakage(df, target, tail_words=3, min_count=MIN_SUFFIX_COUNT, to
     return summary, verdict
 
 
-# =====================================================================
-# Рабочие константы для этапа 2 (в отчёт не выводятся)
-# =====================================================================
-
 FEATURE_PLAN = [
     ("Temperature(F)",    "числовой",  "аномалии->NaN; клиппинг [-60;140]; медиана train; стандартизация"),
     ("Humidity(%)",       "числовой",  "аномалии->NaN; клиппинг [0;100]; медиана train; стандартизация"),
@@ -227,10 +207,6 @@ DROP_PLAN = [
 ]
 
 
-# =====================================================================
-# MAIN
-# =====================================================================
-
 def main():
     pd.set_option("display.width", 220)
 
@@ -238,7 +214,6 @@ def main():
     df = audit.load_data(cfg.DATA_PATH, nrows=cfg.NROWS)
     rows_raw = len(df)
 
-    # --- очистка ---
     broken = find_broken_rows(df)
     df = df.drop(index=broken.index).reset_index(drop=True)
     rows_after_broken = len(df)
@@ -256,7 +231,6 @@ def main():
         ("Строк после очистки", rows_final),
     ], columns=["Показатель", "Значение"])
 
-    # --- нормализация категорий ---
     weather_group = group_weather(df["Weather_Condition"])
     wind_norm = normalize_wind(df["Wind_Direction"])
     start_dt = pd.to_datetime(df["Start_Time"], errors="coerce")
@@ -278,7 +252,6 @@ def main():
                  .reset_index(name="Записей"))
     wind_stat["Доля, %"] = (wind_stat["Записей"] / len(df) * 100).round(2)
 
-    # --- базовые таблицы ---
     ov = audit.overview(df)
     dist = audit.target_distribution(df, cfg.TARGET)
     profile = audit.column_profile(df)
@@ -287,10 +260,8 @@ def main():
     flags = audit.flag_summary(df, BOOL_FLAGS)
     anomalies = audit.numeric_anomalies(df, ANOMALY_RULES)
 
-    # --- утечка ---
     leak_table, leak_verdict = description_leakage(df, cfg.TARGET)
 
-    # --- сигнал ---
     num_cols = ["Temperature(F)", "Visibility(mi)", "Wind_Speed(mph)"]
     signal_num = df.groupby(cfg.TARGET)[num_cols].median().round(2).reset_index()
 
@@ -306,7 +277,6 @@ def main():
     sig_night = audit.class_mix_by_group(df, df["Sunrise_Sunset"], cfg.TARGET, MIN_GROUP_COUNT)
     sig_state = audit.class_mix_by_group(df, df["State"], cfg.TARGET, MIN_GROUP_COUNT)
 
-    # --- консоль ---
     print("\n=== ОЧИСТКА ===")
     print(cleaning.to_string(index=False))
     print("\n=== РАСПРЕДЕЛЕНИЕ Severity ===")
@@ -318,7 +288,6 @@ def main():
     print("\n=== СИГНАЛ: группы погоды ===")
     print(sig_weather.to_string(index=False))
 
-    # --- отчёт ---
     rep = Report("Этап 1. Аудит датасета US Accidents")
     rep.text(f"Дата: {datetime.now():%Y-%m-%d %H:%M}  \n"
              f"Источник: `{cfg.DATA_PATH.name}`  \n"

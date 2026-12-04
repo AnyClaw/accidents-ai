@@ -22,7 +22,6 @@ def main():
     X_test = np.load(processed_dir / "X_test.npy")
     y_test = np.load(processed_dir / "y_test.npy")
     
-    # Добавляем столбец единиц для bias (theta_0)
     X_train = np.hstack([np.ones((X_train.shape[0], 1)), X_train])
     X_val = np.hstack([np.ones((X_val.shape[0], 1)), X_val])
     X_test = np.hstack([np.ones((X_test.shape[0], 1)), X_test])
@@ -37,7 +36,6 @@ def main():
         lambda_reg=LAMBDA_REG
     )
     
-    # Оценка на валидации
     y_val_pred = predict(X_val, theta)
     acc_val = accuracy(y_val, y_val_pred)
     f1_val, f1_per_class = f1_score_macro(y_val, y_val_pred, NUM_CLASSES)
@@ -46,12 +44,10 @@ def main():
     print(f"Accuracy: {acc_val:.4f}")
     print(f"Macro F1: {f1_val:.4f}")
     
-    # Красивый вывод F1 по каждому классу
     print("F1 по классам:")
     for i, score in enumerate(f1_per_class):
         print(f"  Класс {i+1}: {score:.4f}")
     
-    # Оценка на тесте
     y_test_pred = predict(X_test, theta)
     acc_test = accuracy(y_test, y_test_pred)
     f1_test, _ = f1_score_macro(y_test, y_test_pred, NUM_CLASSES)
@@ -61,7 +57,6 @@ def main():
     print(f"Accuracy: {acc_test:.4f}")
     print(f"Macro F1: {f1_test:.4f}")
     
-    # Красивая таблица Confusion Matrix
     print("\nConfusion Matrix (Строки - реальные, Столбцы - предсказанные):")
     print("     | Pred 1 | Pred 2 | Pred 3 | Pred 4 |")
     print("-----|--------|--------|--------|--------|")
@@ -71,7 +66,6 @@ def main():
             row_str += f"   {cm[i,j]:>4d}   |"
         print(row_str)
     
-    # Сохранение модели
     model_path = processed_dir / "model.pkl"
     with open(model_path, "wb") as f:
         pickle.dump({"theta": theta, "costs": costs}, f)

@@ -1,10 +1,7 @@
-"""Сборка единого отчёта: markdown-файл со всеми таблицами."""
-
 import pandas as pd
 
 
 def df_to_md(df, index=False, max_rows=None):
-    """DataFrame -> markdown-таблица. Без внешних зависимостей."""
     if df.empty:
         return "_Таблица пуста._\n"
 
@@ -21,7 +18,7 @@ def df_to_md(df, index=False, max_rows=None):
             return "—"
         if isinstance(v, float):
             return f"{v:g}"
-        # '|' ломает markdown-таблицу, переносы строк тоже
+        
         return str(v).replace("|", "\\|").replace("\n", " ")
 
     lines = [
@@ -39,7 +36,6 @@ def df_to_md(df, index=False, max_rows=None):
 
 
 class Report:
-    """Накапливает разделы и пишет их в один .md файл."""
 
     def __init__(self, title):
         self.parts = [f"# {title}\n"]

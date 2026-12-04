@@ -1,5 +1,3 @@
-"""Первичный аудит датасета. Только расчёты, без ввода-вывода."""
-
 import numpy as np
 import pandas as pd
 
@@ -128,8 +126,6 @@ def numeric_anomalies(df, rules):
     return pd.DataFrame(rows)
 
 
-# ---------- сигнал: категориальные разрезы и хвосты распределений ----------
-
 def class_mix_by_group(df, group_series, target, min_count=30):
     """Распределение классов внутри каждой группы + lift к базовой доле.
     lift > 1 означает, что класс встречается в группе чаще, чем в датасете."""
@@ -151,8 +147,6 @@ def class_mix_by_group(df, group_series, target, min_count=30):
 
 
 def tail_signal(df, target, conditions):
-    """Доля каждого класса внутри подмножества, заданного условием.
-    conditions: {название: булева маска}"""
     base = df[target].value_counts(normalize=True).sort_index()
     rows = []
     for name, mask in conditions.items():

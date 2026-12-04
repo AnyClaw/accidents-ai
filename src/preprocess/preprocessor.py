@@ -4,10 +4,9 @@ import pandas as pd
 class SimpleImputer:
     def __init__(self, strategy="median"):
         self.strategy = strategy
-        self.statistics_ = {} # {col_index_or_name: value}
+        self.statistics_ = {}
 
     def fit(self, X):
-        # X может быть DataFrame или ndarray
         if isinstance(X, pd.DataFrame):
             cols = X.columns
             data = X.values
@@ -17,7 +16,6 @@ class SimpleImputer:
             
         for i, col in enumerate(cols):
             col_data = data[:, i]
-            # Удаляем NaN для расчета статистики
             valid_data = col_data[~np.isnan(col_data)]
             if len(valid_data) == 0:
                 self.statistics_[i] = 0.0
@@ -32,7 +30,6 @@ class SimpleImputer:
         if isinstance(X_copy, pd.DataFrame):
             for i, val in self.statistics_.items():
                 col_name = X_copy.columns[i]
-                # Прямое присваивание вместо inplace
                 X_copy[col_name] = X_copy[col_name].fillna(val)
         else:
             for i, val in self.statistics_.items():
@@ -53,7 +50,6 @@ class StandardScalerNumpy:
     def fit(self, X):
         self.mean_ = np.mean(X, axis=0)
         self.std_ = np.std(X, axis=0)
-        # Защита от деления на 0
         self.std_[self.std_ == 0] = 1.0
         return self
 
@@ -66,7 +62,7 @@ class StandardScalerNumpy:
 
 class OneHotEncoderManual:
     def __init__(self):
-        self.categories_ = {} # {col_name: [list of unique values]}
+        self.categories_ = {}
         self.feature_names_out_ = []
 
     def fit(self, X_df, columns):
